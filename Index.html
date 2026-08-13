@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIPOT-6: Sistem Inventory Farmasi Puskesmas</title>
+  
+  <!-- Tailwind CSS v3 via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Link to MockBackend -->
+  <script src="MockBackend.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* --- Floating Telegram Widget Animations --- */
+    @keyframes fabBounceIn {
+      0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+      60% { transform: scale(1.1) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes fabPulseRing {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+    @keyframes badgePop {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    #telegramFAB {
+      animation: fabBounceIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1s both;
+    }
+    #telegramFAB::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: #229ED9;
+      animation: fabPulseRing 2.5s ease-out infinite;
+    }
+    #telegramBadge {
+      animation: badgePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="h-full flex flex-col custom-scrollbar overflow-x-hidden">
+
+  <!-- Setup Splash Screen -->
+  <div id="setupSplashScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white hidden">
+    <div class="text-center p-8 max-w-md w-full">
+      <div class="bg-brand-100 text-brand-600 p-4 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6 shadow-sm">
+        <i data-lucide="database" class="w-10 h-10"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-800 mb-2">Setup SIPOT-6</h2>
+      <p class="text-slate-500 mb-8 text-sm">Klik tombol di bawah untuk membuat dan menyiapkan database secara otomatis di Google Drive Anda.</p>
+      
+      <button id="btnAutoSetup" onclick="startAutoSetup()" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3 px-6 rounded-xl shadow-md transition-all duration-200 transform hover:scale-[1.02] flex items-center justify-center">
+        <i data-lucide="play-circle" class="w-5 h-5 mr-2"></i> Mulai Auto Setup
+      </button>
+
+      <div id="setupProgressContainer" class="mt-8 hidden w-full">
+        <div class="flex justify-between text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wide">
+          <span id="setupProgressText">Menyiapkan...</span>
+          <span id="setupProgressPercent">0%</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-3 mb-4 overflow-hidden border border-slate-200">
+          <div id="setupProgressBar" class="bg-brand-600 h-3 rounded-full transition-all duration-300 ease-out w-0 relative overflow-hidden">
+            <div class="absolute top-0 bottom-0 left-0 right-0 bg-white/20 animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="mainAppContainer" class="hidden flex-1 w-full flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16 items-center">
+        <div class="flex items-center space-x-3">
+          <div class="bg-brand-600 text-white p-2 rounded-lg shadow-md flex items-center justify-center">
+            <i data-lucide="activity" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-slate-800 tracking-tight">SIPOT-6</h1>
+            <p class="text-xs text-slate-500 font-medium">Sistem Inventory Puskesmas Satu Pintu</p>
+          </div>
+        </div>
+
+        <!-- Simulator Toolbar & User Switcher -->
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center bg-slate-100 rounded-full px-3 py-1.5 border border-slate-200">
+            <i data-lucide="user-check" class="w-4 h-4 text-brand-600 mr-2"></i>
+            <span class="text-xs font-semibold text-slate-500 mr-2">Login:</span>
+            <select id="userSelector" onchange="switchUser(this.value)" class="bg-transparent text-xs font-bold text-slate-800 border-none outline-none focus:ring-0 cursor-pointer">
+              <!-- Will be populated dynamically -->
+            </select>
+          </div>
+          
+          <button onclick="resetData()" class="flex items-center text-xs text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-full font-medium transition duration-200 border border-red-200">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 mr-1"></i> Reset Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <!-- Main Application UI -->
+    <main class="flex flex-col gap-6 w-full">
+      
+      <!-- User / Sub-unit Card Info Banner -->
+      <div id="unitBanner" class="bg-gradient-to-r from-brand-600 to-brand-700 text-white rounded-2xl p-6 shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <span class="inline-block text-xs uppercase bg-white/20 px-2.5 py-1 rounded-full font-semibold tracking-wider mb-2" id="userRoleBadge">Role</span>
+          <h2 class="text-2xl font-bold" id="userUnitName">Nama Unit Jaringan</h2>
+          <p class="text-sm text-brand-100 flex items-center mt-1">
+            <i data-lucide="user" class="w-4 h-4 mr-1.5"></i>
+            <span id="userFullName">Nama Pengguna</span>
+          </p>
+        </div>
+        <div class="bg-white/10 backdrop-blur-md rounded-xl p-3 text-right max-w-xs self-stretch sm:self-auto flex flex-col justify-center">
+          <p class="text-xs text-brand-100 uppercase font-semibold">Restriksi Kategori Obat</p>
+          <p class="text-sm font-bold mt-0.5" id="unitRestrictions">KIA, Keras, Umum</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="border-b border-slate-200 bg-white rounded-xl p-1.5 shadow-sm flex space-x-1" id="mainTabNav">
+        <button onclick="switchTab('dashboard')" id="tabBtn-dashboard" class="tab-btn flex-1 flex items-center justify-center py-2.5 px-4 text-sm font-medium rounded-lg transition duration-200 text-brand-700 bg-brand-50 shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 mr-2"></i> Dashboard
+        </button>
+        <button onclick="switchTab('stok')" id="tabBtn-stok" class="tab-btn flex-1 flex items-center justify-center py-2.5 px-4 text-sm font-medium rounded-lg transition duration-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+          <i data-lucide="package" class="w-4 h-4 mr-2"></i> Stok Obat
+        </button>
+        <button onclick="switchTab('lplpo')" id="tabBtn-lplpo" class="tab-btn flex-1 flex items-center justify-center py-2.5 px-4 text-sm font-medium rounded-lg transition duration-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+          <i data-lucide="file-text" class="w-4 h-4 mr-2"></i> LPLPO & Permintaan
+        </button>
+        <!-- Tab Penerimaan: hanya tampil untuk Admin Gudang -->
+        <button onclick="switchTab('penerimaan')" id="tabBtn-penerimaan" class="tab-btn hidden flex-1 flex items-center justify-center py-2.5 px-4 text-sm font-medium rounded-lg transition duration-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50">
+          <i data-lucide="package-plus" class="w-4 h-4 mr-2"></i> Penerimaan Obat
+        </button>
+      </div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tabContent-dashboard" class="space-y-6">
+        
+        <!-- Cards Stats -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="statsGrid">
+          <!-- Dynamic contents populated by JS -->
+        </div>
+
+        <!-- Dashboard Content depending on Role -->
+        <div id="roleDashboardSection" class="grid grid-cols-1 gap-6">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- TAB 2: STOK OBAT -->
+      <section id="tabContent-stok" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 hidden">
+        <div class="flex justify-between items-center mb-6">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Daftar Stok Obat</h3>
+            <p class="text-sm text-slate-500" id="stockSubtitle">Menampilkan ketersediaan obat di unit ini.</p>
+          </div>
+          <div class="relative w-64">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+            </span>
+            <input type="text" id="stockSearch" oninput="renderStockTable()" placeholder="Cari obat..." class="pl-9 pr-4 py-2 w-full text-sm border border-slate-300 rounded-lg focus:ring-brand-500 focus:border-brand-500 outline-none transition duration-150">
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-100 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200">
+            <thead class="bg-slate-50">
+              <tr id="stockTableHeader">
+                <!-- Dynamically populated headers -->
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white" id="stockTableBody">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: LPLPO & PERMINTAAN -->
+      <section id="tabContent-lplpo" class="space-y-6 hidden">
+        
+        <!-- Action Row (Request LPLPO button only for Staff) -->
+        <div id="lplpoActionContainer" class="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Riwayat Laporan & Permintaan (LPLPO)</h3>
+            <p class="text-xs text-slate-500">Daftar pengajuan LPLPO bulanan.</p>
+          </div>
+          <button id="btnNewLplpo" onclick="openNewLplpoModal()" class="flex items-center bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition duration-200 shadow-md hover:shadow-lg">
+            <i data-lucide="plus-circle" class="w-4 h-4 mr-1.5"></i> Buat LPLPO Baru
+          </button>
+        </div>
+
+        <!-- LPLPO List -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">ID</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Unit</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Periode</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Tanggal</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Total Item</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                  <th class="px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white" id="lplpoTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PENERIMAAN OBAT (Admin Gudang Only) -->
+      <section id="tabContent-penerimaan" class="space-y-6 hidden">
+
+        <!-- Action Row -->
+        <div class="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">Riwayat Penerimaan Obat Gudang</h3>
+            <p class="text-xs text-slate-500">Pencatatan obat masuk dari Dinkes, belanja, atau retur jaringan.</p>
+          </div>
+          <button onclick="openNewPenerimaanModal()" class="flex items-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition duration-200 shadow-md hover:shadow-lg">
+            <i data-lucide="package-plus" class="w-4 h-4 mr-1.5"></i> Catat Penerimaan Baru
+          </button>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="penerimaanSummaryCards">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Riwayat Penerimaan Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">ID</th>
+                  <th class="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Tanggal</th>
+                  <th class="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">No. Dokumen</th>
+                  <th class="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Sumber</th>
+                  <th class="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Asal Pengirim</th>
+                  <th class="px-5 py-3 text-center text-xs font-bold text-slate-500 uppercase tracking-wider">Total Item</th>
+                  <th class="px-5 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Input Oleh</th>
+                  <th class="px-5 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white" id="penerimaanTableBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+  <!-- ===================== MODAL: CATAT PENERIMAAN BARU ===================== -->
+  <div id="newPenerimaanModal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      </div>
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+      <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-5xl sm:w-full border border-slate-200">
+        
+        <!-- Modal Header -->
+        <div class="bg-emerald-600 px-6 py-4 flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-white">Catat Penerimaan Obat Baru</h3>
+            <p class="text-xs text-emerald-100">Masukkan detail obat yang diterima. Stok gudang akan otomatis bertambah.</p>
+          </div>
+          <button onclick="closeNewPenerimaanModal()" class="text-white/70 hover:text-white bg-white/10 border border-white/20 p-1.5 rounded-lg">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="penerimaanForm" onsubmit="handlePenerimaanSubmit(event)">
+          <div class="p-6 space-y-5">
+
+            <!-- Header Dokumen -->
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-4">
+              <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Header Dokumen Penerimaan</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber <span class="text-red-500">*</span></label>
+                  <select id="penerimSumber" required class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                    <option value="">-- Pilih Sumber --</option>
+                    <option value="Dropping_Dinkes">📦 Dropping Dinas Kesehatan</option>
+                    <option value="Belanja_JKN">🛒 Belanja JKN</option>
+                    <option value="Belanja_APBD">🛒 Belanja APBD</option>
+                    <option value="Retur_Jaringan">↩️ Retur dari Jaringan</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Dokumen <span class="text-red-500">*</span></label>
+                  <input type="text" id="penerimNoDok" required placeholder="SBBK-001/VIII/2026 atau No. Faktur" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Terima <span class="text-red-500">*</span></label>
+                  <input type="date" id="penerimTanggal" required class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Asal Pengirim <span class="text-red-500">*</span></label>
+                  <input type="text" id="penerimAsal" required placeholder="Nama Dinkes / PBF / Unit" class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Item Obat (Dinamis) -->
+            <div>
+              <div class="flex justify-between items-center mb-3">
+                <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Detail Item Obat yang Diterima</h4>
+                <button type="button" onclick="tambahBarisPenerimaan()" class="flex items-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg border border-emerald-200 transition duration-150">
+                  <i data-lucide="plus" class="w-3.5 h-3.5 mr-1"></i> Tambah Item
+                </button>
+              </div>
+              <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[300px] overflow-y-auto custom-scrollbar">
+                <table class="min-w-full divide-y divide-slate-200">
+                  <thead class="bg-slate-50 sticky top-0 z-10">
+                    <tr>
+                      <th class="px-3 py-2.5 text-left text-xs font-bold text-slate-500 uppercase">Nama Obat</th>
+                      <th class="px-3 py-2.5 text-left text-xs font-bold text-slate-500 uppercase w-28">No. Batch</th>
+                      <th class="px-3 py-2.5 text-left text-xs font-bold text-slate-500 uppercase w-36">Tgl Kadaluwarsa</th>
+                      <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-28">Jumlah Terima</th>
+                      <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-32">Kondisi</th>
+                      <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-12"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="penerimaanItemTableBody" class="divide-y divide-slate-100 bg-white">
+                    <!-- Baris pertama otomatis muncul -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Info Alert FEFO -->
+            <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex items-start space-x-2">
+              <i data-lucide="info" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+              <p class="text-[11px] text-emerald-800 leading-normal">
+                <span class="font-bold">FEFO Otomatis:</span> Setiap Batch yang diinput akan masuk sebagai entri terpisah di Stok Gudang. Sistem FEFO akan secara otomatis mengurutkan batch berdasarkan tanggal kadaluwarsa terdekat saat distribusi ke jaringan. Obat dengan kondisi <strong>Rusak</strong> tidak akan ditambahkan ke stok.
+              </p>
+            </div>
+
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end space-x-3">
+            <button type="button" onclick="closeNewPenerimaanModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition duration-150">Batal</button>
+            <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold shadow-md hover:shadow-lg transition duration-150 flex items-center">
+              <i data-lucide="save" class="w-4 h-4 mr-1.5"></i> Simpan Penerimaan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: DETAIL PENERIMAAN ===================== -->
+  <div id="detailPenerimaanModal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      </div>
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+      <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full border border-slate-200">
+
+        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800" id="detailPenerimaanTitle">Detail Penerimaan</h3>
+            <p class="text-xs text-slate-500" id="detailPenerimaanSubtitle">Rincian obat yang diterima</p>
+          </div>
+          <button onclick="closeDetailPenerimaanModal()" class="text-slate-400 hover:text-slate-500 bg-white border border-slate-200 p-1.5 rounded-lg">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+          <!-- Header Info -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs" id="detailPenerimaanHeader">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Items Table -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="min-w-full divide-y divide-slate-200">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-4 py-2.5 text-left text-xs font-bold text-slate-500 uppercase">Nama Obat</th>
+                  <th class="px-4 py-2.5 text-left text-xs font-bold text-slate-500 uppercase">No. Batch</th>
+                  <th class="px-4 py-2.5 text-left text-xs font-bold text-slate-500 uppercase">Tgl Exp</th>
+                  <th class="px-4 py-2.5 text-right text-xs font-bold text-slate-500 uppercase">Jumlah</th>
+                  <th class="px-4 py-2.5 text-center text-xs font-bold text-slate-500 uppercase">Kondisi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white" id="detailPenerimaanTableBody">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end">
+          <button onclick="closeDetailPenerimaanModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition duration-150">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FLOATING TELEGRAM BOT WIDGET (Crisp-style) ===================== -->
+
+
+  <!-- Toggle Button -->
+  <div id="telegramFAB" onclick="toggleTelegramWidget()" class="fixed bottom-6 right-6 z-50 cursor-pointer select-none">
+    <!-- Unread Badge -->
+    <span id="telegramBadge" class="hidden absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-md z-10">0</span>
+    <!-- Main FAB Button -->
+    <div class="w-14 h-14 bg-[#229ED9] hover:bg-[#1c81b2] rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110">
+      <i data-lucide="send" class="w-6 h-6 text-white" id="fabIconSend"></i>
+      <i data-lucide="x" class="w-6 h-6 text-white hidden" id="fabIconClose"></i>
+    </div>
+    <!-- Tooltip -->
+    <div class="absolute bottom-16 right-0 whitespace-nowrap bg-slate-800 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-200" id="fabTooltip">
+      Bot Telegram @PuskesmasSmartBot
+    </div>
+  </div>
+
+  <!-- Floating Chat Widget Panel -->
+  <div id="telegramWidget" class="fixed bottom-24 right-6 z-50 w-80 sm:w-96 flex flex-col rounded-2xl shadow-2xl overflow-hidden border border-slate-200 hidden" style="height: 520px;">
+    
+    <!-- Widget Header -->
+    <div class="bg-[#229ED9] text-white px-4 py-3 flex items-center justify-between shadow-md flex-shrink-0">
+      <div class="flex items-center space-x-3">
+        <div class="relative">
+          <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+            <i data-lucide="bot" class="w-5 h-5 text-white"></i>
+          </div>
+          <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#229ED9] rounded-full"></span>
+        </div>
+        <div>
+          <h2 class="font-bold text-sm leading-tight">@PuskesmasSmartBot</h2>
+          <p class="text-[10px] text-sky-100 font-medium flex items-center"><span class="w-1.5 h-1.5 bg-emerald-400 rounded-full mr-1 inline-block"></span> Online • Unified Gateway</p>
+        </div>
+      </div>
+      <button onclick="toggleTelegramWidget()" class="text-white/70 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition duration-150">
+        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Chat Screen -->
+    <div id="telegramScreen" class="flex-1 p-3 bg-[#f0f2f5] overflow-y-auto custom-scrollbar space-y-2 text-sm">
+      <!-- Messages populated dynamically -->
+    </div>
+
+    <!-- Command Hints Bar -->
+    <div class="bg-white border-t border-slate-100 px-3 py-1.5 flex gap-2 overflow-x-auto custom-scrollbar flex-shrink-0">
+      <button onclick="quickCommand('/start')" class="flex-shrink-0 text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold px-2.5 py-1 rounded-full border border-sky-200 transition duration-150">/start</button>
+      <button onclick="quickCommand('/inv_stok')" class="flex-shrink-0 text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold px-2.5 py-1 rounded-full border border-sky-200 transition duration-150">/inv_stok</button>
+      <button onclick="quickCommand('/inv_stok paracetamol')" class="flex-shrink-0 text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold px-2.5 py-1 rounded-full border border-sky-200 transition duration-150">/inv_stok paracetamol</button>
+      <button onclick="quickCommand('/inv_stok amoxicillin')" class="flex-shrink-0 text-[10px] bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold px-2.5 py-1 rounded-full border border-sky-200 transition duration-150">/inv_stok amoxicillin</button>
+    </div>
+
+    <!-- Input Area -->
+    <div class="bg-white border-t border-slate-200 p-3 flex items-center gap-2 flex-shrink-0">
+      <input type="text" id="telegramInput" onkeydown="handleTelegramEnter(event)" placeholder="Kirim pesan atau perintah..." class="flex-1 text-xs px-3 py-2 bg-slate-100 border-0 rounded-full focus:ring-2 focus:ring-sky-400 focus:bg-white outline-none transition duration-150">
+      <button onclick="sendTelegramMessage()" class="bg-[#229ED9] hover:bg-[#1c81b2] text-white w-9 h-9 rounded-full flex items-center justify-center transition-all duration-150 shadow-md hover:shadow-lg hover:scale-105 flex-shrink-0">
+        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+
+  </div>
+  <!-- =================================================================================== -->
+
+  <!-- MODAL: BUAT LPLPO BARU (Staff Only) -->
+  <div id="newLplpoModal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      </div>
+      <!-- Center modal -->
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+      
+      <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full border border-slate-200">
+        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Form LPLPO Baru</h3>
+            <p class="text-xs text-slate-500">Silakan isi data pemakaian dan permintaan obat untuk periode saat ini.</p>
+          </div>
+          <button onclick="closeNewLplpoModal()" class="text-slate-400 hover:text-slate-500 bg-white border border-slate-200 p-1.5 rounded-lg">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="lplpoForm" onsubmit="handleLplpoSubmit(event)">
+          <div class="p-6 space-y-4">
+            
+            <!-- Metadata inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Periode Bulan</label>
+                <select id="lplpoMonth" required class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                  <option value="8">Agustus (Periode Aktif)</option>
+                  <option value="7">Juli</option>
+                  <option value="6">Juni</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tahun</label>
+                <select id="lplpoYear" required class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-brand-500 focus:border-brand-500 outline-none">
+                  <option value="2026">2026</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Dynamic Form Table for restricted Formularium drugs -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[350px] overflow-y-auto custom-scrollbar">
+              <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50 sticky top-0 z-10">
+                  <tr>
+                    <th class="px-4 py-2.5 text-left text-xs font-bold text-slate-500 uppercase">Nama Obat</th>
+                    <th class="px-3 py-2.5 text-left text-xs font-bold text-slate-500 uppercase w-20">Satuan</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-24">Stok Awal</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-24">Penerimaan</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-24">Pemakaian</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-24">Sisa Stok</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-28">Permintaan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white" id="lplpoFormTableBody">
+                  <!-- Dynamically populated with unit restrictions -->
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg flex items-start space-x-2">
+              <i data-lucide="alert-circle" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+              <p class="text-[11px] text-amber-800 leading-normal">
+                <span class="font-bold">Ketentuan Formularium:</span> Tabel di atas hanya menampilkan obat-obatan yang sah masuk ke dalam batasan/restriksi sub-unit Anda. Nilai <strong>Sisa Stok</strong> akan dihitung otomatis: <code class="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">Stok Awal + Penerimaan - Pemakaian</code>.
+              </p>
+            </div>
+
+          </div>
+
+          <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end space-x-3">
+            <button type="button" onclick="closeNewLplpoModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition duration-150">Batal</button>
+            <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-sm font-semibold shadow-md hover:shadow-lg transition duration-150">Kirim LPLPO ke Gudang</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PREVIEW & VERIFIKASI LPLPO / APPROVAL (Admin Gudang Only) -->
+  <div id="approveLplpoModal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+      </div>
+      <!-- Center modal -->
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+      
+      <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-5xl sm:w-full border border-slate-200">
+        <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800" id="approveModalTitle">Tinjau LPLPO Jaringan</h3>
+            <p class="text-xs text-slate-500">Lakukan penyerahan obat & alokasikan Batch obat menggunakan metode FEFO.</p>
+          </div>
+          <button onclick="closeApproveLplpoModal()" class="text-slate-400 hover:text-slate-500 bg-white border border-slate-200 p-1.5 rounded-lg">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="approveForm" onsubmit="handleLplpoApprove(event)">
+          <input type="hidden" id="approveLplpoId">
+          <div class="p-6 space-y-4">
+            
+            <!-- Metadata summary -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div>
+                <p class="text-slate-500 uppercase font-medium">Asal Unit Jaringan</p>
+                <p class="text-sm font-bold text-slate-800 mt-0.5" id="approveModalUnit">Polindes Sukamaju</p>
+              </div>
+              <div>
+                <p class="text-slate-500 uppercase font-medium">Periode Laporan</p>
+                <p class="text-sm font-bold text-slate-800 mt-0.5" id="approveModalPeriod">Agustus 2026</p>
+              </div>
+              <div>
+                <p class="text-slate-500 uppercase font-medium">Tanggal Pengajuan</p>
+                <p class="text-sm font-bold text-slate-800 mt-0.5" id="approveModalDate">2026-08-11</p>
+              </div>
+              <div>
+                <p class="text-slate-500 uppercase font-medium">Status Verifikasi</p>
+                <span class="inline-block px-2.5 py-0.5 bg-yellow-100 text-yellow-800 rounded-full font-bold mt-0.5" id="approveModalStatus">Pending</span>
+              </div>
+            </div>
+
+            <!-- Approval Table -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[350px] overflow-y-auto custom-scrollbar">
+              <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50 sticky top-0 z-10">
+                  <tr>
+                    <th class="px-4 py-2.5 text-left text-xs font-bold text-slate-500 uppercase">Nama Obat</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-20">Sisa Unit</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-24">Permintaan</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-24">Gudang FEFO Batch</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-20">Stok Batch</th>
+                    <th class="px-3 py-2.5 text-center text-xs font-bold text-slate-500 uppercase w-28">Pemberian Gudang</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white" id="approveFormTableBody">
+                  <!-- Dynamically populated with LPLPO items and FEFO recommend batches -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-lg flex items-start space-x-2">
+              <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
+              <p class="text-[11px] text-emerald-800 leading-normal">
+                <span class="font-bold">Metode FEFO Aktif:</span> Kolom <strong>Gudang FEFO Batch</strong> secara otomatis menampilkan rekomendasi Batch obat dengan masa kadaluwarsa (Expiry Date) terdekat untuk dilepas terlebih dahulu guna mencegah penumpukan obat ED di gudang utama.
+              </p>
+            </div>
+
+          </div>
+
+          <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end space-x-3" id="approveModalFooter">
+            <!-- Buttons populated dynamically -->
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPA Controller Logic -->
+  <script>
+    let currentUser = null;
+    let currentTab = 'dashboard';
+    let localDB = null;
+
+    // Load App State
+    document.addEventListener("DOMContentLoaded", () => {
+      // Initialize layout icons
+      lucide.createIcons();
+
+      // Populate User Selector
+      const users = MockBackend.getUsers();
+      const selector = document.getElementById("userSelector");
+      users.forEach(user => {
+        const option = document.createElement("option");
+        option.value = user.id;
+        option.textContent = `${user.nama} (${user.role.replace('_', ' ')})`;
+        selector.appendChild(option);
+      });
+
+      // Default Login to Bidan Sri (Staff Polindes) to show the restricted UI first, very visual!
+      currentUser = users.find(u => u.id === 'usr_polindes');
+      selector.value = currentUser.id;
+
+      // Listen to telegram logs update event (re-render messages)
+      window.addEventListener('telegram_log_updated', renderTelegramLogs);
+
+      // Listen to new bot message specifically to update unread badge
+      window.addEventListener('telegram_new_bot_message', () => {
+        if (!telegramWidgetOpen) {
+          unreadCount++;
+          const badge = document.getElementById('telegramBadge');
+          badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+          badge.classList.remove('hidden');
+        }
+      });
+
+      // Refresh app view
+      refreshAppView();
+      renderTelegramLogs();
+    });
+
+    function switchUser(userId) {
+      const users = MockBackend.getUsers();
+      currentUser = users.find(u => u.id === userId);
+      
+      // If we are in Gudang role, switch to dashboard first. 
+      // Some tabs might be restyled.
+      refreshAppView();
+    }
+
+    function resetData() {
+      if(confirm("Apakah Anda yakin ingin menyetel ulang semua data simulasi ke awal?")) {
+        MockBackend.resetDatabase();
+        const users = MockBackend.getUsers();
+        document.getElementById("userSelector").value = currentUser.id;
+        refreshAppView();
+        alert("Semua data berhasil disetel ulang!");
+      }
+    }
+
+    function refreshAppView() {
+      const units = MockBackend.getUnits();
+      const userUnit = units.find(u => u.id === currentUser.unitId);
+      
+      // Update Banner UI
+      document.getElementById("userRoleBadge").textContent = currentUser.role.replace('_', ' ');
+      document.getElementById("userFullName").textContent = currentUser.nama;
+      document.getElementById("userUnitName").textContent = userUnit.nama;
+      document.getElementById("unitRestrictions").textContent = userUnit.categories.join(', ');
+
+      // Re-style role badge based on Role
+      const roleBadge = document.getElementById("userRoleBadge");
+      if(currentUser.role === 'Admin_Gudang') {
+        roleBadge.className = "inline-block text-xs uppercase bg-amber-500 text-white px-2.5 py-1 rounded-full font-bold tracking-wider mb-2 shadow-sm";
+      } else {
+        roleBadge.className = "inline-block text-xs uppercase bg-emerald-500 text-white px-2.5 py-1 rounded-full font-bold tracking-wider mb-2 shadow-sm";
+      }
+
+      // Manage new LPLPO button visibility (only Staff can create new)
+      const btnNewLplpo = document.getElementById("btnNewLplpo");
+      if(currentUser.role === 'Admin_Gudang') {
+        btnNewLplpo.style.display = 'none';
+      } else {
+        btnNewLplpo.style.display = 'flex';
+      }
+
+      // Tampilkan/sembunyikan tab Penerimaan sesuai role
+      const tabPenerimaan = document.getElementById('tabBtn-penerimaan');
+      if (currentUser.role === 'Admin_Gudang') {
+        tabPenerimaan.classList.remove('hidden');
+        tabPenerimaan.classList.add('flex');
+      } else {
+        tabPenerimaan.classList.add('hidden');
+        tabPenerimaan.classList.remove('flex');
+        // Jika staff sedang di tab penerimaan, pindahkan ke dashboard
+        if (currentTab === 'penerimaan') {
+          currentTab = 'dashboard';
+        }
+      }
+
+      // Re-render components based on active tab
+      renderDashboard();
+      renderStockTable();
+      renderLplpoTable();
+      renderPenerimaanTable();
+      lucide.createIcons();
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      
+      // Hide all tabs
+      document.getElementById("tabContent-dashboard").classList.add("hidden");
+      document.getElementById("tabContent-stok").classList.add("hidden");
+      document.getElementById("tabContent-lplpo").classList.add("hidden");
+      document.getElementById("tabContent-penerimaan").classList.add("hidden");
+
+      // Show active tab
+      document.getElementById(`tabContent-${tabName}`).classList.remove("hidden");
+
+      // Reset tab button styles (hanya yang visible, agar style tidak kacau)
+      const tabButtons = document.querySelectorAll(".tab-btn:not(.hidden)");
+      tabButtons.forEach(btn => {
+        btn.className = btn.className
+          .replace('text-brand-700 bg-brand-50 shadow-sm font-bold', '')
+          .replace('text-emerald-700 bg-emerald-50', '') + ' text-slate-500 hover:text-slate-800 hover:bg-slate-50';
+        btn.className = btn.className.trim();
+      });
+
+      // Highlight active button
+      const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+      if (activeBtn) {
+        activeBtn.className = activeBtn.className
+          .replace('text-slate-500 hover:text-slate-800 hover:bg-slate-50', '');
+        if (tabName === 'penerimaan') {
+          activeBtn.className += ' text-emerald-700 bg-emerald-50 shadow-sm font-bold';
+        } else {
+          activeBtn.className += ' text-brand-700 bg-brand-50 shadow-sm font-bold';
+        }
+        activeBtn.className = activeBtn.className.trim();
+      }
+
+      refreshAppView();
+    }
+
+
+    // ===================== PENERIMAAN OBAT — RENDER & LOGIC =====================
+
+    function renderPenerimaanTable() {
+      if (currentUser.role !== 'Admin_Gudang') return;
+      const tbody = document.getElementById('penerimaanTableBody');
+      const summaryCards = document.getElementById('penerimaanSummaryCards');
+      if (!tbody) return;
+
+      const data = MockBackend.getPenerimaan();
+      const labelSumber = {
+        'Dropping_Dinkes': { label: 'Dropping Dinkes', cls: 'bg-blue-100 text-blue-700' },
+        'Belanja_JKN': { label: 'Belanja JKN', cls: 'bg-purple-100 text-purple-700' },
+        'Belanja_APBD': { label: 'Belanja APBD', cls: 'bg-indigo-100 text-indigo-700' },
+        'Retur_Jaringan': { label: 'Retur Jaringan', cls: 'bg-orange-100 text-orange-700' }
+      };
+
+      // Summary cards
+      const totalItem = data.reduce((acc, d) => acc + d.items.length, 0);
+      const totalTranx = data.length;
+      const dinkes = data.filter(d => d.sumber === 'Dropping_Dinkes').length;
+      const belanja = data.filter(d => d.sumber.startsWith('Belanja')).length;
+      summaryCards.innerHTML = [
+        { icon: 'file-check', label: 'Total Transaksi', val: totalTranx, cls: 'bg-blue-50 border-blue-200 text-blue-700' },
+        { icon: 'package', label: 'Total Item Obat', val: totalItem, cls: 'bg-emerald-50 border-emerald-200 text-emerald-700' },
+        { icon: 'truck', label: 'Dari Dinkes', val: dinkes, cls: 'bg-violet-50 border-violet-200 text-violet-700' },
+        { icon: 'shopping-cart', label: 'Dari Belanja', val: belanja, cls: 'bg-amber-50 border-amber-200 text-amber-700' },
+      ].map(c => `
+        <div class="${c.cls} border rounded-xl p-4 flex items-center space-x-3">
+          <i data-lucide="${c.icon}" class="w-7 h-7"></i>
+          <div>
+            <p class="text-2xl font-bold">${c.val}</p>
+            <p class="text-xs font-medium opacity-75">${c.label}</p>
+          </div>
+        </div>
+      `).join('');
+
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400 text-sm">Belum ada data penerimaan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(d => {
+        const s = labelSumber[d.sumber] || { label: d.sumber, cls: 'bg-slate-100 text-slate-600' };
+        return `
+          <tr class="hover:bg-slate-50 transition-colors duration-100">
+            <td class="px-5 py-3 text-xs font-mono font-bold text-slate-700">${d.id}</td>
+            <td class="px-5 py-3 text-xs text-slate-600">${d.tanggal}</td>
+            <td class="px-5 py-3 text-xs font-semibold text-slate-800">${d.noDokumen}</td>
+            <td class="px-5 py-3">
+              <span class="text-[11px] font-semibold px-2 py-1 rounded-full ${s.cls}">${s.label}</span>
+            </td>
+            <td class="px-5 py-3 text-xs text-slate-600">${d.asalPengirim}</td>
+            <td class="px-5 py-3 text-center">
+              <span class="font-bold text-slate-800 text-sm">${d.items.length}</span>
+              <span class="text-xs text-slate-400 ml-1">obat</span>
+            </td>
+            <td class="px-5 py-3 text-xs text-slate-600">${d.inputOleh}</td>
+            <td class="px-5 py-3 text-right">
+              <button onclick="viewDetailPenerimaan('${d.id}')" class="text-xs text-brand-600 hover:text-brand-700 font-semibold bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition duration-150 border border-brand-200">
+                <i data-lucide="eye" class="w-3 h-3 inline mr-1"></i>Detail
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    let penerimaanRowCounter = 0;
+
+    function openNewPenerimaanModal() {
+      document.getElementById('penerimaanForm').reset();
+      document.getElementById('penerimTanggal').value = new Date().toISOString().split('T')[0];
+      const tbody = document.getElementById('penerimaanItemTableBody');
+      tbody.innerHTML = '';
+      penerimaanRowCounter = 0;
+      tambahBarisPenerimaan(); // Mulai dengan 1 baris
+      document.getElementById('newPenerimaanModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeNewPenerimaanModal() {
+      document.getElementById('newPenerimaanModal').classList.add('hidden');
+    }
+
+    function tambahBarisPenerimaan() {
+      const tbody = document.getElementById('penerimaanItemTableBody');
+      const masterObat = MockBackend.getMasterObat();
+      const rowId = ++penerimaanRowCounter;
+
+      const optionsHtml = masterObat.map(o =>
+        `<option value="${o.id}" data-satuan="${o.satuan}" data-nama="${o.nama}">${o.nama} (${o.satuan})</option>`
+      ).join('');
+
+      const tr = document.createElement('tr');
+      tr.id = `penerimRow-${rowId}`;
+      tr.className = 'animate-pulse-once';
+      tr.innerHTML = `
+        <td class="px-3 py-2">
+          <select name="obatId-${rowId}" required class="w-full text-xs border border-slate-300 rounded-lg px-2 py-1.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+            <option value="">-- Pilih Obat --</option>
+            ${optionsHtml}
+          </select>
+        </td>
+        <td class="px-3 py-2">
+          <input type="text" name="batch-${rowId}" required placeholder="cth: B01C" class="w-full text-xs border border-slate-300 rounded-lg px-2 py-1.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+        </td>
+        <td class="px-3 py-2">
+          <input type="date" name="ed-${rowId}" required class="w-full text-xs border border-slate-300 rounded-lg px-2 py-1.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+        </td>
+        <td class="px-3 py-2">
+          <input type="number" name="jumlah-${rowId}" required min="1" placeholder="0" class="w-full text-xs text-center border border-slate-300 rounded-lg px-2 py-1.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+        </td>
+        <td class="px-3 py-2">
+          <select name="kondisi-${rowId}" required class="w-full text-xs border border-slate-300 rounded-lg px-2 py-1.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+            <option value="Baik">✅ Baik</option>
+            <option value="Mendekati_ED">⚠️ Mendekati ED</option>
+            <option value="Rusak">❌ Rusak</option>
+          </select>
+        </td>
+        <td class="px-3 py-2 text-center">
+          ${rowId > 1 ? `<button type="button" onclick="hapusBarisPenerimaan(${rowId})" class="text-red-400 hover:text-red-600 p-1 rounded transition duration-150"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : '<span class="text-slate-300 text-xs">—</span>'}
+        </td>
+      `;
+      tbody.appendChild(tr);
+      lucide.createIcons();
+    }
+
+    function hapusBarisPenerimaan(rowId) {
+      const row = document.getElementById(`penerimRow-${rowId}`);
+      if (row) row.remove();
+    }
+
+    function handlePenerimaanSubmit(event) {
+      event.preventDefault();
+      const rows = document.querySelectorAll('#penerimaanItemTableBody tr');
+      if (rows.length === 0) {
+        alert('Tambahkan minimal 1 item obat.');
+        return;
+      }
+
+      const items = [];
+      let valid = true;
+      rows.forEach(row => {
+        const rowId = row.id.replace('penerimRow-', '');
+        const obatSelect = row.querySelector(`select[name="obatId-${rowId}"]`);
+        const batchInput = row.querySelector(`input[name="batch-${rowId}"]`);
+        const edInput = row.querySelector(`input[name="ed-${rowId}"]`);
+        const jumlahInput = row.querySelector(`input[name="jumlah-${rowId}"]`);
+        const kondisiSelect = row.querySelector(`select[name="kondisi-${rowId}"]`);
+
+        if (!obatSelect.value || !batchInput.value || !edInput.value || !jumlahInput.value) {
+          valid = false;
+          return;
+        }
+
+        const selectedOption = obatSelect.options[obatSelect.selectedIndex];
+        items.push({
+          obatId: obatSelect.value,
+          namaObat: selectedOption.getAttribute('data-nama'),
+          satuan: selectedOption.getAttribute('data-satuan'),
+          batch: batchInput.value.trim().toUpperCase(),
+          ed: edInput.value,
+          jumlah: jumlahInput.value,
+          kondisi: kondisiSelect.value
+        });
+      });
+
+      if (!valid) {
+        alert('Harap lengkapi semua kolom pada setiap item obat.');
+        return;
+      }
+
+      const data = {
+        tanggal: document.getElementById('penerimTanggal').value,
+        noDokumen: document.getElementById('penerimNoDok').value.trim(),
+        sumber: document.getElementById('penerimSumber').value,
+        asalPengirim: document.getElementById('penerimAsal').value.trim(),
+        inputOleh: currentUser.nama,
+        items: items
+      };
+
+      const res = MockBackend.submitPenerimaan(data);
+      if (res.success) {
+        closeNewPenerimaanModal();
+        renderPenerimaanTable();
+        renderStockTable();
+        // Jika di tab stok, refresh juga dashboard
+        renderDashboard();
+        lucide.createIcons();
+        // Notif sukses visual
+        showToast(`✅ Penerimaan ${res.penerimaan.id} berhasil disimpan! Stok gudang diperbarui.`, 'success');
+      }
+    }
+
+    function viewDetailPenerimaan(trmId) {
+      const data = MockBackend.getPenerimaan();
+      const trm = data.find(d => d.id === trmId);
+      if (!trm) return;
+
+      const labelSumber = {
+        'Dropping_Dinkes': 'Dropping Dinas Kesehatan',
+        'Belanja_JKN': 'Belanja JKN',
+        'Belanja_APBD': 'Belanja APBD',
+        'Retur_Jaringan': 'Retur Jaringan'
+      };
+
+      document.getElementById('detailPenerimaanTitle').textContent = `Detail Penerimaan — ${trm.id}`;
+      document.getElementById('detailPenerimaanSubtitle').textContent = `No. Dokumen: ${trm.noDokumen} | Tanggal: ${trm.tanggal}`;
+
+      document.getElementById('detailPenerimaanHeader').innerHTML = [
+        { label: 'Sumber', val: labelSumber[trm.sumber] || trm.sumber },
+        { label: 'No. Dokumen', val: trm.noDokumen },
+        { label: 'Asal Pengirim', val: trm.asalPengirim },
+        { label: 'Input Oleh', val: trm.inputOleh },
+      ].map(f => `
+        <div>
+          <p class="font-bold text-slate-500 uppercase mb-0.5">${f.label}</p>
+          <p class="font-semibold text-slate-800">${f.val}</p>
+        </div>
+      `).join('');
+
+      const kondisiCls = {
+        'Baik': 'bg-emerald-100 text-emerald-700',
+        'Mendekati_ED': 'bg-amber-100 text-amber-700',
+        'Rusak': 'bg-red-100 text-red-700'
+      };
+
+      document.getElementById('detailPenerimaanTableBody').innerHTML = trm.items.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 text-xs font-semibold text-slate-800">${item.namaObat}</td>
+          <td class="px-4 py-2.5 text-xs font-mono text-slate-600">${item.batch}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-600">${item.ed}</td>
+          <td class="px-4 py-2.5 text-xs text-right font-bold text-slate-800">${item.jumlah.toLocaleString('id-ID')} <span class="font-normal text-slate-500">${item.satuan}</span></td>
+          <td class="px-4 py-2.5 text-center">
+            <span class="text-[11px] px-2 py-1 rounded-full font-semibold ${kondisiCls[item.kondisi] || 'bg-slate-100 text-slate-600'}">${item.kondisi.replace('_', ' ')}</span>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('detailPenerimaanModal').classList.remove('hidden');
+    }
+
+    function closeDetailPenerimaanModal() {
+      document.getElementById('detailPenerimaanModal').classList.add('hidden');
+    }
+
+    // --- Toast Notification ---
+    function showToast(message, type = 'success') {
+      const existing = document.getElementById('sipot-toast');
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.id = 'sipot-toast';
+      const colorCls = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-red-600 text-white';
+      toast.className = `fixed top-6 right-6 z-[999] flex items-center space-x-3 px-5 py-3.5 rounded-xl shadow-2xl ${colorCls} text-sm font-semibold max-w-sm`;
+      toast.style.transition = 'all 0.3s ease';
+      toast.style.transform = 'translateY(-20px)';
+      toast.style.opacity = '0';
+      toast.innerHTML = message;
+      document.body.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.style.transform = 'translateY(0)';
+        toast.style.opacity = '1';
+      });
+
+      setTimeout(() => {
+        toast.style.transform = 'translateY(-20px)';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 350);
+      }, 3500);
+    }
+
+    // --- DASHBOARD RENDER LOGIC ---
+    function renderDashboard() {
+      const statsGrid = document.getElementById("statsGrid");
+      const roleSection = document.getElementById("roleDashboardSection");
+      const masterObat = MockBackend.getMasterObat();
+      const stokGudang = MockBackend.getStokGudang();
+      const units = MockBackend.getUnits();
+      const allLplpos = MockBackend.getLplpo('unit_gudang');
+      const userUnit = units.find(u => u.id === currentUser.unitId);
+
+      // 1. Calculate General statistics
+      let stats = [];
+
+      // Calculate ED status
+      const today = new Date();
+      let edMerah = 0; // < 3 bulan
+      let edKuning = 0; // 3-6 bulan
+      
+      stokGudang.forEach(sg => {
+        const edDate = new Date(sg.ed);
+        const diffTime = edDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays > 0 && diffDays <= 90) {
+          edMerah++;
+        } else if (diffDays > 90 && diffDays <= 180) {
+          edKuning++;
+        }
+      });
+
+      if (currentUser.role === 'Admin_Gudang') {
+        // Gudang Admin Stats
+        const totalItemsGudang = [...new Set(stokGudang.map(s => s.id))].length;
+        const pendingLplpo = allLplpos.filter(l => l.status === 'Pending').length;
+
+        stats = [
+          { label: 'Total Item Gudang', val: totalItemsGudang, sub: 'Jenis obat aktif', icon: 'package', color: 'text-brand-600 bg-brand-50' },
+          { label: 'LPLPO Tertunda', val: pendingLplpo, sub: 'Butuh persetujuan segera', icon: 'clock', color: pendingLplpo > 0 ? 'text-amber-600 bg-amber-50 animate-pulse' : 'text-slate-600 bg-slate-50' },
+          { label: 'ED Kritis (<3 Bln)', val: edMerah, sub: 'Perlu retur/distribusi cepat', icon: 'alert-triangle', color: edMerah > 0 ? 'text-red-600 bg-red-50 font-bold' : 'text-slate-600 bg-slate-50' },
+          { label: 'ED Waspada (3-6 Bln)', val: edKuning, sub: 'Mendekati kedaluwarsa', icon: 'help-circle', color: edKuning > 0 ? 'text-amber-500 bg-amber-50' : 'text-slate-600 bg-slate-50' }
+        ];
+      } else {
+        // Sub-unit Staff Stats
+        const unitStok = MockBackend.getStokJaringan(currentUser.unitId);
+        const myLplpo = MockBackend.getLplpo(currentUser.unitId);
+        const pendingMyLplpo = myLplpo.filter(l => l.status === 'Pending').length;
+
+        stats = [
+          { label: 'Total Item di Unit', val: unitStok.length, sub: 'Obat terdistribusi', icon: 'package', color: 'text-brand-600 bg-brand-50' },
+          { label: 'Status LPLPO', val: pendingMyLplpo > 0 ? 'Menunggu' : 'Aman', sub: pendingMyLplpo > 0 ? 'Sedang ditinjau gudang' : 'LPLPO selesai', icon: 'file-text', color: pendingMyLplpo > 0 ? 'text-amber-600 bg-amber-50 font-bold' : 'text-emerald-600 bg-emerald-50' },
+          { label: 'ED Jaringan', val: 'FEFO Aktif', sub: 'Terjamin dari Gudang', icon: 'shield-check', color: 'text-indigo-600 bg-indigo-50' },
+          { label: 'Anggaran Unit', val: 'Ter-kunci', sub: 'Sesuai batasan sistem', icon: 'lock', color: 'text-slate-600 bg-slate-50' }
+        ];
+      }
+
+      // Populate Stats DOM
+      statsGrid.innerHTML = stats.map(s => `
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center space-x-4">
+          <div class="p-3 rounded-lg ${s.color}">
+            <i data-lucide="${s.icon}" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">${s.label}</p>
+            <h4 class="text-xl font-bold text-slate-800 mt-0.5">${s.val}</h4>
+            <p class="text-[10px] text-slate-500 mt-0.5 font-medium leading-none">${s.sub}</p>
+          </div>
+        </div>
+      `).join('');
+
+      // Populate Role Dashboard Section
+      if (currentUser.role === 'Admin_Gudang') {
+        // Gudang Admin View
+        const pendingLplpoList = allLplpos.filter(l => l.status === 'Pending');
+        let pendingRows = '';
+
+        if(pendingLplpoList.length === 0) {
+          pendingRows = `
+            <tr>
+              <td colspan="5" class="px-6 py-10 text-center text-sm text-slate-400 font-medium">
+                <i data-lucide="check-circle" class="w-8 h-8 mx-auto text-emerald-500 mb-2"></i>
+                Semua LPLPO sudah diproses. Tidak ada antrean pending.
+              </td>
+            </tr>
+          `;
+        } else {
+          pendingRows = pendingLplpoList.map(l => {
+            const unit = units.find(u => u.id === l.unitId);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-brand-600">${l.id}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-800">${unit.nama}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">${l.bulan}/${l.tahun}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">${l.tanggal}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                  <button onclick="openApproveLplpoModal('${l.id}')" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition duration-150 flex items-center inline-flex">
+                    <i data-lucide="eye" class="w-3.5 h-3.5 mr-1"></i> Tinjau & Serahkan
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Expiry alert items in Gudang
+        const expList = stokGudang
+          .filter(sg => {
+            const diffTime = new Date(sg.ed) - today;
+            return diffTime > 0 && diffTime <= 180 * 24 * 60 * 60 * 1000;
+          })
+          .sort((a,b) => new Date(a.ed) - new Date(b.ed))
+          .slice(0, 5);
+
+        let expRows = '';
+        if(expList.length === 0) {
+          expRows = `<tr><td colspan="4" class="px-6 py-4 text-center text-xs text-slate-400 font-medium">Tidak ada obat mendekati kedaluwarsa.</td></tr>`;
+        } else {
+          expRows = expList.map(sg => {
+            const obat = masterObat.find(o => o.id === sg.id);
+            const diffDays = Math.ceil((new Date(sg.ed) - today) / (1000 * 60 * 60 * 24));
+            const statusColor = diffDays <= 90 ? 'bg-red-50 text-red-700 border-red-100' : 'bg-amber-50 text-amber-700 border-amber-100';
+            return `
+              <tr class="hover:bg-slate-50 text-xs">
+                <td class="px-4 py-3 font-semibold text-slate-800">${obat.nama}</td>
+                <td class="px-4 py-3 font-mono font-medium">${sg.batch}</td>
+                <td class="px-4 py-3 text-slate-500 font-medium">${sg.ed}</td>
+                <td class="px-4 py-3 text-right">
+                  <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${statusColor}">${diffDays} Hari lagi</span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        roleSection.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Pending Requests -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:col-span-2 flex flex-col">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-base font-bold text-slate-800 flex items-center">
+                  <i data-lucide="clock" class="w-5 h-5 text-amber-500 mr-2"></i> Antrean LPLPO Masuk
+                </h3>
+                <span class="text-xs bg-brand-50 text-brand-700 font-bold px-2.5 py-1 rounded-full">${pendingLplpoList.length} Request</span>
+              </div>
+              <div class="overflow-x-auto border border-slate-100 rounded-xl flex-1">
+                <table class="min-w-full divide-y divide-slate-200">
+                  <thead class="bg-slate-50">
+                    <tr>
+                      <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">ID</th>
+                      <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Jaringan</th>
+                      <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Periode</th>
+                      <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Tanggal</th>
+                      <th class="px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white">
+                    ${pendingRows}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Expiry Warning -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+              <h3 class="text-base font-bold text-slate-800 flex items-center mb-4">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-red-500 mr-2"></i> Peringatan ED Gudang (FEFO)
+              </h3>
+              <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                <table class="min-w-full divide-y divide-slate-200">
+                  <thead class="bg-slate-50">
+                    <tr>
+                      <th class="px-4 py-2 text-left text-xs font-bold text-slate-500 uppercase">Nama Obat</th>
+                      <th class="px-4 py-2 text-left text-xs font-bold text-slate-500 uppercase">Batch</th>
+                      <th class="px-4 py-2 text-left text-xs font-bold text-slate-500 uppercase">ED</th>
+                      <th class="px-4 py-2 text-right text-xs font-bold text-slate-500 uppercase">Sisa Waktu</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white">
+                    ${expRows}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        `;
+      } else {
+        // Staff Jaringan View
+        const unitStok = MockBackend.getStokJaringan(currentUser.unitId);
+        const myLplpos = MockBackend.getLplpo(currentUser.unitId);
+        
+        let lplpoStatusHtml = '';
+        if(myLplpos.length === 0) {
+          lplpoStatusHtml = `
+            <div class="p-6 text-center text-slate-400 text-sm font-medium">
+              <i data-lucide="file-minus" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+              Belum ada riwayat LPLPO diajukan.
+            </div>
+          `;
+        } else {
+          const latestLplpo = myLplpos[0];
+          const badgeClass = latestLplpo.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800';
+          
+          lplpoStatusHtml = `
+            <div class="p-4 bg-slate-50 border border-slate-100 rounded-xl flex justify-between items-center text-sm mb-4">
+              <div>
+                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Terakhir Diajukan</span>
+                <h4 class="font-bold text-slate-800 mt-0.5">${latestLplpo.id} (${latestLplpo.bulan}/${latestLplpo.tahun})</h4>
+                <p class="text-xs text-slate-500 font-medium">Tanggal: ${latestLplpo.tanggal}</p>
+              </div>
+              <div class="text-right">
+                <span class="px-2.5 py-1 text-xs font-bold rounded-full ${badgeClass}">${latestLplpo.status}</span>
+                <div class="mt-2">
+                  <button onclick="viewLplpoDetails('${latestLplpo.id}')" class="text-xs text-brand-600 hover:text-brand-700 font-bold hover:underline">Lihat Detail &rarr;</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Render stock warning for items low in network
+        const lowStockItems = unitStok.filter(s => s.sisa <= 10);
+        let lowStockRows = '';
+        if(lowStockItems.length === 0) {
+          lowStockRows = `<tr><td colspan="3" class="px-4 py-6 text-center text-xs text-slate-400 font-medium">Stok obat di unit Anda masih dalam batas aman.</td></tr>`;
+        } else {
+          lowStockRows = lowStockItems.map(us => {
+            const obat = masterObat.find(o => o.id === us.obatId);
+            return `
+              <tr class="text-xs">
+                <td class="px-4 py-2.5 font-semibold text-slate-800">${obat.nama}</td>
+                <td class="px-4 py-2.5 font-bold text-red-600">${us.sisa} ${obat.satuan}</td>
+                <td class="px-4 py-2.5 text-right">
+                  <span class="bg-red-50 text-red-700 font-semibold px-2 py-0.5 rounded text-[10px]">Stok Kritis</span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        roleSection.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- LPLPO Status -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:col-span-2">
+              <h3 class="text-base font-bold text-slate-800 flex items-center mb-4">
+                <i data-lucide="file-text" class="w-5 h-5 text-brand-600 mr-2"></i> Status Permintaan Terakhir
+              </h3>
+              ${lplpoStatusHtml}
+              <div class="bg-brand-50 border border-brand-100 p-4 rounded-xl text-xs text-brand-800 leading-normal flex items-start space-x-2">
+                <i data-lucide="info" class="w-5 h-5 text-brand-600 shrink-0 mt-0.5"></i>
+                <p>
+                  <strong>Cara Kerja Restriksi:</strong> Formulir LPLPO Baru Anda secara otomatis disaring berdasarkan daftar restriksi jaringan. Anda hanya akan melihat daftar obat yang diizinkan untuk unit <strong>${userUnit.nama}</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Unit Stok Alert -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+              <h3 class="text-base font-bold text-slate-800 flex items-center mb-4">
+                <i data-lucide="alert-octagon" class="w-5 h-5 text-amber-500 mr-2"></i> Stok Menipis di Unit
+              </h3>
+              <div class="overflow-x-auto border border-slate-100 rounded-xl">
+                <table class="min-w-full divide-y divide-slate-200">
+                  <thead class="bg-slate-50">
+                    <tr>
+                      <th class="px-4 py-2 text-left text-xs font-bold text-slate-500 uppercase">Nama Obat</th>
+                      <th class="px-4 py-2 text-left text-xs font-bold text-slate-500 uppercase">Sisa</th>
+                      <th class="px-4 py-2 text-right text-xs font-bold text-slate-500 uppercase">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 bg-white">
+                    ${lowStockRows}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        `;
+      }
+
+      lucide.createIcons();
+    }
+
+    // --- STOK TABLE RENDER LOGIC ---
+    function renderStockTable() {
+      const stockTableBody = document.getElementById("stockTableBody");
+      const stockTableHeader = document.getElementById("stockTableHeader");
+      const searchQuery = document.getElementById("stockSearch").value.toLowerCase();
+      const masterObat = MockBackend.getMasterObat();
+      const stockSubtitle = document.getElementById("stockSubtitle");
+
+      // Filter master obat based on Search Query
+      const filteredMaster = masterObat.filter(o => o.nama.toLowerCase().includes(searchQuery));
+
+      if (currentUser.role === 'Admin_Gudang') {
+        // Gudang Admin sees stock divided by Batch & Expiry Date (FEFO view)
+        stockSubtitle.textContent = "Menampilkan persediaan Gudang Utama berdasarkan Nomor Batch & Expiry Date.";
+        stockTableHeader.innerHTML = `
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">ID Obat</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Nama Obat</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Kategori</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Batch</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Kadaluwarsa</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Sumber Dana</th>
+          <th class="px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Sisa Stok</th>
+        `;
+
+        const stokGudang = MockBackend.getStokGudang();
+        let rowsHtml = '';
+        
+        filteredMaster.forEach(obat => {
+          // Find all batches for this drug
+          const batches = stokGudang.filter(sg => sg.id === obat.id);
+          
+          if(batches.length === 0) {
+            rowsHtml += `
+              <tr class="hover:bg-slate-50 opacity-60">
+                <td class="px-6 py-4 text-xs font-mono text-slate-400">${obat.id}</td>
+                <td class="px-6 py-4 text-sm font-semibold text-slate-700">${obat.nama}</td>
+                <td class="px-6 py-4 text-xs font-semibold text-slate-500">${obat.kategori}</td>
+                <td colspan="3" class="px-6 py-4 text-xs text-center font-medium text-slate-400 italic">Habis / Tidak ada stok aktif</td>
+                <td class="px-6 py-4 text-right text-sm font-bold text-red-500">0 ${obat.satuan}</td>
+              </tr>
+            `;
+          } else {
+            batches.forEach((b, idx) => {
+              const today = new Date();
+              const edDate = new Date(b.ed);
+              const diffDays = Math.ceil((edDate - today) / (1000 * 60 * 60 * 24));
+              
+              let edBadge = '';
+              if (diffDays <= 90) {
+                edBadge = `<span class="bg-red-50 text-red-700 font-bold px-2 py-0.5 rounded text-[10px] border border-red-100">${b.ed} (${diffDays} Hari)</span>`;
+              } else if (diffDays <= 180) {
+                edBadge = `<span class="bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded text-[10px] border border-amber-100">${b.ed} (Mendekati)</span>`;
+              } else {
+                edBadge = `<span class="text-slate-600 font-medium text-xs">${b.ed}</span>`;
+              }
+
+              // Only print drug name details for the first batch to make table readable, or print it every time
+              rowsHtml += `
+                <tr class="hover:bg-slate-50">
+                  <td class="px-6 py-4 text-xs font-mono text-slate-500">${obat.id}</td>
+                  <td class="px-6 py-4 text-sm font-semibold text-slate-800">${obat.nama}</td>
+                  <td class="px-6 py-4 text-xs font-bold text-slate-500">
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100">${obat.kategori}</span>
+                  </td>
+                  <td class="px-6 py-4 text-sm font-mono font-medium text-slate-700">${b.batch}</td>
+                  <td class="px-6 py-4 text-sm">${edBadge}</td>
+                  <td class="px-6 py-4 text-xs font-semibold text-slate-500">${b.sumber}</td>
+                  <td class="px-6 py-4 text-right text-sm font-bold text-slate-800">${b.sisa} ${obat.satuan}</td>
+                </tr>
+              `;
+            });
+          }
+        });
+
+        stockTableBody.innerHTML = rowsHtml;
+      } else {
+        // Sub-unit Staff views their own stock in their sub-unit
+        stockSubtitle.textContent = `Menampilkan persediaan stok saat ini di unit: ${currentUser.nama}.`;
+        stockTableHeader.innerHTML = `
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">ID Obat</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Nama Obat</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Kategori</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Formularium</th>
+          <th class="px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Satuan</th>
+          <th class="px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Sisa Stok Unit</th>
+        `;
+
+        const unitStok = MockBackend.getStokJaringan(currentUser.unitId);
+        const units = MockBackend.getUnits();
+        const userUnit = units.find(u => u.id === currentUser.unitId);
+
+        // Filter master obat that are allowed for this unit
+        const allowedMaster = filteredMaster.filter(o => userUnit.categories.includes(o.kategori));
+
+        if(allowedMaster.length === 0) {
+          stockTableBody.innerHTML = `
+            <tr>
+              <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400 font-medium">
+                Tidak ada obat dalam restriksi unit Anda yang cocok dengan pencarian.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        stockTableBody.innerHTML = allowedMaster.map(obat => {
+          const us = unitStok.find(s => s.obatId === obat.id);
+          const currentStock = us ? us.sisa : 0;
+          
+          let stockClass = "text-slate-800 font-bold";
+          if (currentStock === 0) stockClass = "text-red-500 font-bold italic";
+          else if (currentStock <= 10) stockClass = "text-amber-600 font-bold";
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-6 py-4 text-xs font-mono text-slate-500">${obat.id}</td>
+              <td class="px-6 py-4 text-sm font-semibold text-slate-800">${obat.nama}</td>
+              <td class="px-6 py-4 text-xs font-medium text-slate-600">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100 font-semibold">${obat.kategori}</span>
+              </td>
+              <td class="px-6 py-4 text-xs font-semibold text-slate-500">${obat.statusFornas}</td>
+              <td class="px-6 py-4 text-sm text-slate-500 font-medium">${obat.satuan}</td>
+              <td class="px-6 py-4 text-right text-sm ${stockClass}">${currentStock} ${obat.satuan}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // --- LPLPO LIST RENDER LOGIC ---
+    function renderLplpoTable() {
+      const lplpoTableBody = document.getElementById("lplpoTableBody");
+      const list = MockBackend.getLplpo(currentUser.unitId);
+      const units = MockBackend.getUnits();
+
+      if(list.length === 0) {
+        lplpoTableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-6 py-10 text-center text-sm text-slate-400 font-medium">
+              <i data-lucide="file-text" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+              Belum ada riwayat pengajuan LPLPO.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      lplpoTableBody.innerHTML = list.map(l => {
+        const unit = units.find(u => u.id === l.unitId);
+        const badgeColor = l.status === 'Approved' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        
+        let actionBtn = '';
+        if (currentUser.role === 'Admin_Gudang' && l.status === 'Pending') {
+          actionBtn = `
+            <button onclick="openApproveLplpoModal('${l.id}')" class="bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow hover:shadow-md transition duration-150 flex items-center inline-flex">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5 mr-1"></i> Tinjau & Approve
+            </button>
+          `;
+        } else {
+          actionBtn = `
+            <button onclick="viewLplpoDetails('${l.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 transition duration-150 flex items-center inline-flex">
+              <i data-lucide="eye" class="w-3.5 h-3.5 mr-1"></i> Detail Laporan
+            </button>
+          `;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-brand-600">${l.id}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-800">${unit.nama}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">${l.bulan}/${l.tahun}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">${l.tanggal}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-bold">${l.items.length} Obat</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm">
+              <span class="px-2.5 py-1 text-xs font-bold rounded-full border ${badgeColor}">${l.status}</span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+              ${actionBtn}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // --- FORM BUAT LPLPO BARU LOGIC ---
+    function openNewLplpoModal() {
+      const modal = document.getElementById("newLplpoModal");
+      const formTableBody = document.getElementById("lplpoFormTableBody");
+      const masterObat = MockBackend.getMasterObat();
+      const unitStok = MockBackend.getStokJaringan(currentUser.unitId);
+      const units = MockBackend.getUnits();
+      const userUnit = units.find(u => u.id === currentUser.unitId);
+
+      // Filter obat based on unit restrictions
+      const allowedObat = masterObat.filter(o => userUnit.categories.includes(o.kategori));
+
+      // Reset form fields
+      document.getElementById("lplpoMonth").value = "8";
+      document.getElementById("lplpoYear").value = "2026";
+
+      formTableBody.innerHTML = allowedObat.map(obat => {
+        const us = unitStok.find(s => s.obatId === obat.id);
+        const currentStock = us ? us.sisa : 0;
+        
+        // Calculate recommended request
+        const recRequest = Math.max(0, 50 - currentStock); // Buffer stock target of 50
+
+        return `
+          <tr class="hover:bg-slate-50 transition duration-150" data-id="${obat.id}">
+            <td class="px-4 py-3 font-semibold text-slate-800 text-sm">
+              ${obat.nama}
+              <div class="text-[10px] font-bold text-emerald-600 mt-0.5">${obat.kategori} • ${obat.statusFornas}</div>
+            </td>
+            <td class="px-3 py-3 text-slate-500 font-medium text-xs">${obat.satuan}</td>
+            <td class="px-3 py-3">
+              <input type="number" name="stokAwal-${obat.id}" value="${currentStock}" min="0" oninput="calculateSisaStok('${obat.id}')" class="w-full text-center text-xs p-1 border border-slate-300 rounded focus:ring-1 focus:ring-brand-500 focus:border-brand-500 outline-none">
+            </td>
+            <td class="px-3 py-3">
+              <input type="number" name="penerimaan-${obat.id}" value="0" min="0" oninput="calculateSisaStok('${obat.id}')" class="w-full text-center text-xs p-1 border border-slate-300 rounded focus:ring-1 focus:ring-brand-500 focus:border-brand-500 outline-none">
+            </td>
+            <td class="px-3 py-3">
+              <input type="number" name="pemakaian-${obat.id}" value="0" min="0" oninput="calculateSisaStok('${obat.id}')" class="w-full text-center text-xs p-1 border border-slate-300 rounded focus:ring-1 focus:ring-brand-500 focus:border-brand-500 outline-none">
+            </td>
+            <td class="px-3 py-3">
+              <span id="sisa-${obat.id}" class="block text-center font-bold text-xs text-slate-700">${currentStock}</span>
+            </td>
+            <td class="px-3 py-3">
+              <input type="number" name="jumlahMinta-${obat.id}" value="${recRequest}" min="0" class="w-full text-center text-xs p-1 border border-brand-300 bg-brand-50 font-bold rounded focus:ring-1 focus:ring-brand-500 focus:border-brand-500 outline-none">
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      modal.classList.remove("hidden");
+    }
+
+    function closeNewLplpoModal() {
+      document.getElementById("newLplpoModal").classList.add("hidden");
+    }
+
+    function calculateSisaStok(obatId) {
+      const row = document.querySelector(`tr[data-id="${obatId}"]`);
+      const stokAwal = parseInt(row.querySelector(`input[name="stokAwal-${obatId}"]`).value || 0);
+      const penerimaan = parseInt(row.querySelector(`input[name="penerimaan-${obatId}"]`).value || 0);
+      const pemakaian = parseInt(row.querySelector(`input[name="pemakaian-${obatId}"]`).value || 0);
+
+      const sisa = Math.max(0, stokAwal + penerimaan - pemakaian);
+      const sisaSpan = document.getElementById(`sisa-${obatId}`);
+      sisaSpan.textContent = sisa;
+      
+      if(sisa <= 5) {
+        sisaSpan.className = "block text-center font-bold text-xs text-red-500";
+      } else {
+        sisaSpan.className = "block text-center font-bold text-xs text-slate-700";
+      }
+    }
+
+    function handleLplpoSubmit(event) {
+      event.preventDefault();
+      const month = document.getElementById("lplpoMonth").value;
+      const year = document.getElementById("lplpoYear").value;
+      const rows = document.querySelectorAll("#lplpoFormTableBody tr");
+
+      const items = [];
+      rows.forEach(row => {
+        const obatId = row.getAttribute("data-id");
+        const namaObat = row.querySelector("td").childNodes[0].textContent.trim();
+        const stokAwal = row.querySelector(`input[name="stokAwal-${obatId}"]`).value;
+        const penerimaan = row.querySelector(`input[name="penerimaan-${obatId}"]`).value;
+        const pemakaian = row.querySelector(`input[name="pemakaian-${obatId}"]`).value;
+        const sisaStok = document.getElementById(`sisa-${obatId}`).textContent;
+        const jumlahMinta = row.querySelector(`input[name="jumlahMinta-${obatId}"]`).value;
+
+        // Save only if user requests some drugs or has usage
+        if (parseInt(jumlahMinta) > 0 || parseInt(pemakaian) > 0) {
+          items.push({
+            obatId,
+            namaObat,
+            stokAwal,
+            penerimaan,
+            pemakaian,
+            sisaStok,
+            jumlahMinta
+          });
+        }
+      });
+
+      if(items.length === 0) {
+        alert("Mohon masukkan minimal 1 pemakaian atau permintaan obat.");
+        return;
+      }
+
+      MockBackend.submitLplpo(currentUser.unitId, items, month, year);
+      closeNewLplpoModal();
+      refreshAppView();
+      switchTab('lplpo');
+    }
+
+    // --- APPROVAL MODAL LOGIC (Admin Gudang) ---
+    function openApproveLplpoModal(lplpoId) {
+      const modal = document.getElementById("approveLplpoModal");
+      const list = MockBackend.getLplpo('unit_gudang');
+      const lplpo = list.find(l => l.id === lplpoId);
+      if(!lplpo) return;
+
+      const units = MockBackend.getUnits();
+      const unit = units.find(u => u.id === lplpo.unitId);
+
+      document.getElementById("approveLplpoId").value = lplpoId;
+      document.getElementById("approveModalTitle").textContent = `Tinjau LPLPO - ${lplpo.id}`;
+      document.getElementById("approveModalUnit").textContent = unit.nama;
+      document.getElementById("approveModalPeriod").textContent = `Agustus 2026`;
+      document.getElementById("approveModalDate").textContent = lplpo.tanggal;
+      document.getElementById("approveModalStatus").textContent = lplpo.status;
+
+      const tableBody = document.getElementById("approveFormTableBody");
+      
+      tableBody.innerHTML = lplpo.items.map(item => {
+        // Implement FEFO recommendation: get sorted active batches
+        const recommendedBatches = MockBackend.getRecommendedBatches(item.obatId);
+        
+        let batchSelectHtml = '';
+        let initialStok = 0;
+        
+        if (recommendedBatches.length === 0) {
+          batchSelectHtml = `<span class="text-xs text-red-500 font-bold italic">Kosong di Gudang Utama</span>`;
+          initialStok = 0;
+        } else {
+          // Select first batch automatically (FEFO recommendation)
+          batchSelectHtml = `
+            <select name="batch-${item.obatId}" onchange="updateBatchStokInfo('${item.obatId}')" class="w-full text-xs p-1 border border-slate-300 rounded font-semibold focus:ring-1 focus:ring-brand-500 outline-none">
+              ${recommendedBatches.map(b => `<option value="${b.batch}" data-sisa="${b.sisa}" data-ed="${b.ed}">${b.batch} (${b.sumber} - Exp: ${b.ed})</option>`).join('')}
+            </select>
+          `;
+          initialStok = recommendedBatches[0].sisa;
+        }
+
+        // Recommend give amount equal to request if warehouse stock is sufficient
+        const giveVal = Math.min(item.jumlahMinta, initialStok);
+
+        return `
+          <tr class="hover:bg-slate-50 transition duration-150" data-id="${item.obatId}">
+            <td class="px-4 py-3 font-semibold text-slate-800 text-xs">
+              ${item.namaObat}
+            </td>
+            <td class="px-3 py-3 text-center text-xs text-slate-600 font-bold">${item.sisaStok}</td>
+            <td class="px-3 py-3 text-center text-xs text-slate-600 font-bold bg-slate-50">${item.jumlahMinta}</td>
+            <td class="px-3 py-3">
+              ${batchSelectHtml}
+            </td>
+            <td class="px-3 py-3 text-center">
+              <span id="batchStok-${item.obatId}" class="text-xs font-bold text-slate-600">${initialStok}</span>
+            </td>
+            <td class="px-3 py-3">
+              <input type="number" name="jumlahBeri-${item.obatId}" value="${giveVal}" min="0" max="${initialStok}" class="w-full text-center text-xs p-1 border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold rounded focus:ring-1 focus:ring-emerald-500 outline-none">
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Setup footer buttons
+      const footer = document.getElementById("approveModalFooter");
+      footer.innerHTML = `
+        <button type="button" onclick="closeApproveLplpoModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition duration-150">Tutup</button>
+        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold shadow-md hover:shadow-lg transition duration-150">Verifikasi & Serahkan Obat</button>
+      `;
+
+      modal.classList.remove("hidden");
+    }
+
+    function updateBatchStokInfo(obatId) {
+      const row = document.querySelector(`#approveFormTableBody tr[data-id="${obatId}"]`);
+      const select = row.querySelector(`select[name="batch-${obatId}"]`);
+      const selectedOption = select.options[select.selectedIndex];
+      const sisaStok = selectedOption.getAttribute("data-sisa");
+      
+      const stokSpan = document.getElementById(`batchStok-${obatId}`);
+      stokSpan.textContent = sisaStok;
+
+      // Update max attribute on pemberian input
+      const inputBeri = row.querySelector(`input[name="jumlahBeri-${obatId}"]`);
+      inputBeri.setAttribute("max", sisaStok);
+      if(parseInt(inputBeri.value) > parseInt(sisaStok)) {
+        inputBeri.value = sisaStok;
+      }
+    }
+
+    function handleLplpoApprove(event) {
+      event.preventDefault();
+      const lplpoId = document.getElementById("approveLplpoId").value;
+      const rows = document.querySelectorAll("#approveFormTableBody tr");
+
+      const approvalItems = [];
+      rows.forEach(row => {
+        const obatId = row.getAttribute("data-id");
+        const select = row.querySelector(`select[name="batch-${obatId}"]`);
+        
+        let batchBeri = '';
+        let jumlahBeri = 0;
+
+        if (select) {
+          batchBeri = select.value;
+          jumlahBeri = row.querySelector(`input[name="jumlahBeri-${obatId}"]`).value;
+        }
+
+        approvalItems.push({
+          obatId,
+          batchBeri,
+          jumlahBeri
+        });
+      });
+
+      const res = MockBackend.approveLplpo(lplpoId, approvalItems);
+      if(res.success) {
+        closeApproveLplpoModal();
+        refreshAppView();
+        switchTab('lplpo');
+      } else {
+        alert("Error: " + res.message);
+      }
+    }
+
+    function closeApproveLplpoModal() {
+      document.getElementById("approveLplpoModal").classList.add("hidden");
+    }
+
+    // --- VIEW LPLPO DETAILS (READ ONLY) ---
+    function viewLplpoDetails(lplpoId) {
+      const modal = document.getElementById("approveLplpoModal");
+      const list = MockBackend.getLplpo('unit_gudang');
+      const lplpo = list.find(l => l.id === lplpoId);
+      if(!lplpo) return;
+
+      const units = MockBackend.getUnits();
+      const unit = units.find(u => u.id === lplpo.unitId);
+
+      document.getElementById("approveLplpoId").value = lplpoId;
+      document.getElementById("approveModalTitle").textContent = `Detail LPLPO - ${lplpo.id}`;
+      document.getElementById("approveModalUnit").textContent = unit.nama;
+      document.getElementById("approveModalPeriod").textContent = `Agustus 2026`;
+      document.getElementById("approveModalDate").textContent = lplpo.tanggal;
+      
+      const badge = document.getElementById("approveModalStatus");
+      badge.textContent = lplpo.status;
+      badge.className = lplpo.status === 'Approved' ? 'inline-block px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-bold mt-0.5' : 'inline-block px-2.5 py-0.5 bg-yellow-100 text-yellow-800 rounded-full font-bold mt-0.5';
+
+      const tableBody = document.getElementById("approveFormTableBody");
+      
+      tableBody.innerHTML = lplpo.items.map(item => {
+        return `
+          <tr class="hover:bg-slate-50 transition duration-150">
+            <td class="px-4 py-3 font-semibold text-slate-800 text-xs">
+              ${item.namaObat}
+            </td>
+            <td class="px-3 py-3 text-center text-xs text-slate-600 font-medium">${item.sisaStok}</td>
+            <td class="px-3 py-3 text-center text-xs text-slate-600 font-bold bg-slate-50">${item.jumlahMinta}</td>
+            <td class="px-3 py-3 text-center text-xs text-slate-500 font-mono font-medium">${item.batchBeri || 'Belum diserahkan'}</td>
+            <td class="px-3 py-3 text-center text-xs text-slate-500">-</td>
+            <td class="px-3 py-3 text-center text-xs text-slate-800 font-bold bg-emerald-50">${item.jumlahBeri || 0}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Setup read-only footer
+      const footer = document.getElementById("approveModalFooter");
+      footer.innerHTML = `
+        <button type="button" onclick="closeApproveLplpoModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition duration-150">Tutup</button>
+      `;
+
+      modal.classList.remove("hidden");
+    }
+
+    // --- TELEGRAM SIMULATOR LOGIC ---
+    let telegramWidgetOpen = false;
+    let unreadCount = 0;
+
+    function toggleTelegramWidget() {
+      telegramWidgetOpen = !telegramWidgetOpen;
+      const widget = document.getElementById('telegramWidget');
+      const fabIconSend = document.getElementById('fabIconSend');
+      const fabIconClose = document.getElementById('fabIconClose');
+
+      if (telegramWidgetOpen) {
+        widget.classList.remove('hidden');
+        // Animate open
+        widget.style.transform = 'scale(0.9) translateY(10px)';
+        widget.style.opacity = '0';
+        widget.style.transition = 'transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease';
+        requestAnimationFrame(() => {
+          widget.style.transform = 'scale(1) translateY(0)';
+          widget.style.opacity = '1';
+        });
+
+        fabIconSend.classList.add('hidden');
+        fabIconClose.classList.remove('hidden');
+
+        // Reset unread badge
+        unreadCount = 0;
+        const badge = document.getElementById('telegramBadge');
+        badge.classList.add('hidden');
+        badge.textContent = '0';
+
+        // Focus input
+        setTimeout(() => {
+          const input = document.getElementById('telegramInput');
+          if (input) input.focus();
+        }, 300);
+
+        // Scroll to bottom
+        const screen = document.getElementById('telegramScreen');
+        if (screen) screen.scrollTop = screen.scrollHeight;
+      } else {
+        // Animate close
+        widget.style.transform = 'scale(0.9) translateY(10px)';
+        widget.style.opacity = '0';
+        setTimeout(() => widget.classList.add('hidden'), 220);
+
+        fabIconSend.classList.remove('hidden');
+        fabIconClose.classList.add('hidden');
+      }
+    }
+
+    function quickCommand(cmd) {
+      const input = document.getElementById('telegramInput');
+      input.value = cmd;
+      input.focus();
+      sendTelegramMessage();
+    }
+
+    function renderTelegramLogs() {
+      const logs = MockBackend.getTelegramLogs();
+      const screen = document.getElementById("telegramScreen");
+      
+      screen.innerHTML = '';
+      
+      // Render in chronological order (oldest at top, newest at bottom)
+      const chronoLogs = [...logs].reverse();
+      
+      chronoLogs.forEach(log => {
+        const msgDiv = document.createElement("div");
+        const isBot = log.from === 'Bot Telegram';
+        const isSys = log.from === 'System';
+        
+        // Format timestamp
+        const ts = new Date(log.timestamp);
+        const timeStr = ts.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        
+        if (isSys) {
+          msgDiv.className = "flex justify-center my-2";
+          msgDiv.innerHTML = `<span class="bg-slate-200 text-slate-500 px-3 py-1 rounded-full text-[10px] font-semibold text-center">${log.text}</span>`;
+        } else if (isBot) {
+          msgDiv.className = "flex items-end space-x-2";
+          msgDiv.innerHTML = `
+            <div class="w-7 h-7 rounded-full bg-[#229ED9] flex items-center justify-center text-[9px] font-bold text-white shadow-sm shrink-0 mb-1">BOT</div>
+            <div class="max-w-[85%]">
+              <div class="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-3 py-2 shadow-sm">
+                <p class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">${log.text}</p>
+              </div>
+              <p class="text-[9px] text-slate-400 mt-0.5 pl-1">${timeStr}</p>
+            </div>
+          `;
+        } else {
+          // User message
+          msgDiv.className = "flex items-end justify-end space-x-2";
+          msgDiv.innerHTML = `
+            <div class="max-w-[85%] text-right">
+              <div class="bg-[#229ED9] text-white rounded-2xl rounded-br-sm px-3 py-2 shadow-sm inline-block">
+                <p class="text-xs leading-relaxed font-medium">${log.text}</p>
+              </div>
+              <p class="text-[9px] text-slate-400 mt-0.5 pr-1">${timeStr}</p>
+            </div>
+          `;
+        }
+        
+        screen.appendChild(msgDiv);
+      });
+
+      // Auto scroll to bottom
+      screen.scrollTop = screen.scrollHeight;
+
+      // Show unread badge only if widget is closed and there are new bot messages
+      if (!telegramWidgetOpen) {
+        // Count only Bot messages (not System or User) as "unread"
+        const botMsgs = logs.filter(l => l.from === 'Bot Telegram');
+        if (botMsgs.length > 0 && unreadCount > 0) {
+          const badge = document.getElementById('telegramBadge');
+          badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+          badge.classList.remove('hidden');
+        }
+      }
+    }
+
+    function handleTelegramEnter(event) {
+      if(event.key === 'Enter') {
+        sendTelegramMessage();
+      }
+    }
+
+    function sendTelegramMessage() {
+      const input = document.getElementById("telegramInput");
+      const text = input.value.trim();
+      if(!text) return;
+
+      // 1. Log user message
+      MockBackend.logTelegram('User', text);
+      input.value = '';
+
+      // 2. Process command (Simulate Bot response)
+      setTimeout(() => {
+        let response = '';
+        const cleanText = text.toLowerCase();
+
+        if (cleanText === '/inv_stok') {
+          const master = MockBackend.getMasterObat();
+          const stok = MockBackend.getStokGudang();
+          let summary = '📦 *Stok Gudang Utama Puskesmas:*\n\n';
+          
+          master.forEach(m => {
+            const batches = stok.filter(s => s.id === m.id);
+            const total = batches.reduce((acc, curr) => acc + curr.sisa, 0);
+            summary += `- *${m.nama}*: ${total} ${m.satuan}\n`;
+          });
+          response = summary;
+        } else if (cleanText.startsWith('/inv_stok ')) {
+          const query = cleanText.replace('/inv_stok ', '').trim();
+          const master = MockBackend.getMasterObat();
+          const match = master.find(m => m.nama.toLowerCase().includes(query));
+          
+          if (match) {
+            const stok = MockBackend.getStokGudang();
+            const batches = stok.filter(s => s.id === match.id);
+            
+            response = `🔍 *Informasi Obat: ${match.nama}*\n`;
+            response += `Kategori: ${match.kategori}\n`;
+            response += `Formularium: ${match.statusFornas}\n`;
+            response += `Harga: Rp ${match.harga}/${match.satuan}\n\n`;
+            response += `*Rincian Batch Gudang:*\n`;
+            
+            if(batches.length === 0) {
+              response += `_Stok Kosong di Gudang Utama_`;
+            } else {
+              batches.forEach(b => {
+                response += `- Batch *${b.batch}* (Exp: ${b.ed}): ${b.sisa} ${match.satuan}\n`;
+              });
+            }
+          } else {
+            response = `❌ Obat dengan kata kunci *"${query}"* tidak ditemukan di Formularium.`;
+          }
+        } else if (cleanText === '/start') {
+          response = `👋 *Halo, Selamat Datang di Bot Puskesmas Smart!*\n\n` +
+            `Anda terdaftar sebagai: *${currentUser.nama}* (${currentUser.role})\n` +
+            `Unit Kerja: *${currentUser.unitId === 'unit_gudang' ? 'Gudang Farmasi Utama' : 'Sub-Unit Pelayanan'}*\n\n` +
+            `*Perintah yang tersedia:*\n` +
+            `📦 /inv_stok - Tampilkan ringkasan stok obat\n` +
+            `🔍 /inv_stok [nama_obat] - Cari detail stok obat spesifik`;
+        } else {
+          response = `❓ Perintah tidak dikenali. Ketik \`/start\` untuk melihat daftar perintah.`;
+        }
+
+        MockBackend.logTelegram('Bot Telegram', response);
+      }, 500);
+    }
+
+    // --- Auto Setup Logic ---
+    function initSetupCheck() {
+      if (typeof google !== 'undefined' && google.script) {
+        google.script.run
+          .withSuccessHandler(function(isSetup) {
+            if (isSetup) {
+              document.getElementById('setupSplashScreen').classList.add('hidden');
+              document.getElementById('mainAppContainer').classList.remove('hidden');
+            } else {
+              document.getElementById('setupSplashScreen').classList.remove('hidden');
+              document.getElementById('mainAppContainer').classList.add('hidden');
+            }
+          })
+          .withFailureHandler(function() {
+            // fallback if error, just show main app
+            document.getElementById('setupSplashScreen').classList.add('hidden');
+            document.getElementById('mainAppContainer').classList.remove('hidden');
+          })
+          .checkSetupStatus();
+      } else {
+        // Local mode
+        document.getElementById('setupSplashScreen').classList.add('hidden');
+        document.getElementById('mainAppContainer').classList.remove('hidden');
+      }
+    }
+
+    let progressInterval;
+    function startAutoSetup() {
+      const btn = document.getElementById('btnAutoSetup');
+      const progressContainer = document.getElementById('setupProgressContainer');
+      const progressBar = document.getElementById('setupProgressBar');
+      const progressPercent = document.getElementById('setupProgressPercent');
+      const progressText = document.getElementById('setupProgressText');
+
+      btn.classList.add('hidden');
+      progressContainer.classList.remove('hidden');
+
+      let currentPercent = 0;
+      progressInterval = setInterval(() => {
+        if (currentPercent < 90) {
+          currentPercent += Math.floor(Math.random() * 15) + 5;
+          if (currentPercent > 90) currentPercent = 90;
+          progressBar.style.width = currentPercent + '%';
+          progressPercent.innerText = currentPercent + '%';
+        }
+      }, 300);
+
+      if (typeof google !== 'undefined' && google.script) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            clearInterval(progressInterval);
+            if (res.success) {
+              onSetupComplete(progressBar, progressPercent, progressText);
+            } else {
+              alert('Setup failed: ' + res.error);
+              btn.classList.remove('hidden');
+              progressContainer.classList.add('hidden');
+            }
+          })
+          .withFailureHandler(function(err) {
+            clearInterval(progressInterval);
+            alert('Setup error: ' + err.message);
+            btn.classList.remove('hidden');
+            progressContainer.classList.add('hidden');
+          })
+          .runAutoSetup();
+      } else {
+        // Simulate local success
+        setTimeout(() => {
+          clearInterval(progressInterval);
+          onSetupComplete(progressBar, progressPercent, progressText);
+        }, 2000);
+      }
+    }
+
+    function onSetupComplete(progressBar, progressPercent, progressText) {
+      progressBar.style.width = '100%';
+      progressPercent.innerText = '100%';
+      progressText.innerText = 'Selesai!';
+      progressBar.classList.remove('bg-brand-600');
+      progressBar.classList.add('bg-green-500');
+
+      // Trigger Confetti
+      if (typeof confetti === 'function') {
+        const duration = 3000;
+        const end = Date.now() + duration;
+
+        (function frame() {
+          confetti({
+            particleCount: 5,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0 },
+            colors: ['#229ED9', '#4CAF50', '#FFC107']
+          });
+          confetti({
+            particleCount: 5,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1 },
+            colors: ['#229ED9', '#4CAF50', '#FFC107']
+          });
+
+          if (Date.now() < end) {
+            requestAnimationFrame(frame);
+          }
+        }());
+      }
+
+      setTimeout(() => {
+        document.getElementById('setupProgressContainer').innerHTML = `
+          <button onclick="finishSetup()" class="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-xl shadow-md transition-all duration-200 transform hover:scale-[1.02] flex items-center justify-center">
+            <i data-lucide="check-circle" class="w-5 h-5 mr-2"></i> Buka Aplikasi
+          </button>
+        `;
+        lucide.createIcons();
+      }, 1000);
+    }
+
+    function finishSetup() {
+      document.getElementById('setupSplashScreen').classList.add('hidden');
+      document.getElementById('mainAppContainer').classList.remove('hidden');
+      document.getElementById('mainAppContainer').classList.add('animate-[fadeIn_0.5s_ease-out]');
+    }
+
+    // Initialize check on load
+    window.addEventListener('DOMContentLoaded', initSetupCheck);
+  </script>
+  </div> <!-- End Main App Container -->
+</body>
+</html>
